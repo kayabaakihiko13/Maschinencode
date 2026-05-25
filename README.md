@@ -62,61 +62,6 @@ Pencarian nilai parameter penalti terbaik (`alpha`) dilakukan secara otomatis me
 ### 1. Struktur Kode Program (`src/main.cc`)
 Aplikasi C++ membaca file biner parameter `.h5` menggunakan C API asli dari `<hdf5.h>`. Seluruh tipe data wajib menggunakan presisi ganda **`double` (64-bit)** untuk menghindari kegagalan memori *Heap Corruption* akibat luapan data dari ukuran `float` (32-bit).
 
-```cpp
-#include <hdf5.h>
-#include <iostream>
-#include <vector>
-#include <string>
-
-struct RidgeModel {
-    std::vector<double> coeff;
-    double intercept = 0.0;
-};
-
-// Memuat parameter model dari file biner HDF5
-bool loadRidgeModel(const std::string& filePath, RidgeModel& model) {
-    hid_t file_id = H5Fopen(filePath.c_str(), H5F_ACC_RDONLY, H5P_DEFAULT);
-    if (file_id < 0) return false;
-
-    // Membaca array weights (10 dimensi)
-    hid_t coef_dataset_id = H5Dopen2(file_id, "coefficients", H5P_DEFAULT);
-    model.coeff.resize(10);
-    H5Dread(coef_dataset_id, H5T_NATIVE_DOUBLE, H5S_ALL, H5S_ALL, H5P_DEFAULT, model.coeff.data());
-    H5Dclose(coef_dataset_id);
-
-    // Membaca nilai bias tunggal
-    hid_t intercept_dataset_id = H5Dopen2(file_id, "intercept", H5P_DEFAULT);
-    H5Dread(intercept_dataset_id, H5T_NATIVE_DOUBLE, H5S_ALL, H5S_ALL, H5P_DEFAULT, &model.intercept);
-    H5Dclose(intercept_dataset_id);
-
-    H5Fclose(file_id);
-    return true;
-}
-
-// Menghitung prediksi matematika linear: y = (X * W) + Bias
-double predictDiabetes(const std::vector<double>& features, const RidgeModel& model) {
-    double prediction = model.intercept;
-    for (size_t i = 0; i < features.size(); ++i) {
-        prediction += features[i] * model.coeff[i];
-    }
-    return prediction;
-}
-
-int main() {
-    RidgeModel ridge;
-    if (!loadRidgeModel("models/ridge_model.h5", ridge)) return 1;
-
-    std::cout << "[V] Model Ridge berhasil dimuat dari HDF5!\n";
-    std::cout << "-> Nilai Intercept (Bias): " << ridge.intercept << "\n\n";
-
-    // Data Pasien (Fitur numerik ter-scale, fitur gender biner utuh)
-    std::vector<double> data_pasien = {0.0380, 0.0000, 0.0616, 0.0218, -0.0442, -0.0348, -0.0434, -0.0025, 0.0199, -0.0176};
-    
-    double hasil = predictDiabetes(data_pasien, ridge);
-    std::cout << "=== HASIL PREDIKSI DI C++ ===\nTingkat diabetes pasien: " << hasil << "\n";
-    return 0;
-}
-```
 
 ### 2. Konfigurasi Proyek (`CMakeLists.txt`)
 Menggunakan konsep *Modern CMake* dengan target tautan otomatis dari manajer paket `vcpkg`.
