@@ -1,17 +1,25 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.10)
+project(DiabetesPredictServer)
 
-project(ShibuyaRin)
+set(CMAKE_CXX_STANDARD 17)
 
-# find package yang terinstall di vcpkg package installer
-find_package(HDF5 REQUIRED) ## untuk membaca
+# 1. Cari Package
+find_package(oatpp CONFIG REQUIRED)
+find_package(HDF5 REQUIRED)
 
+# 2. Definisikan Executable (Wajib pakai src/ karena file ada di dalam folder src)
+add_executable(diabetes_server src/main.cc)
 
-# cara exekusi nya
-add_executable(implementation src/main.cc)
+# 3. Definisikan Target Include (Menggantikan include_directories yang di atas tadi)
+target_include_directories(diabetes_server PRIVATE 
+    ${CMAKE_SOURCE_DIR}/include
+    ${CMAKE_SOURCE_DIR}/src
+    ${HDF5_INCLUDE_DIRS}
+)
 
-target_link_libraries(implementation PRIVATE HDF5::HDF5)
-
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/models/ridge_model.h5")
-    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/models/ridge_model.h5"  
-    COPYONLY)
-endif()
+# 4. Link Libraries
+target_link_libraries(diabetes_server 
+    PRIVATE 
+    oatpp::oatpp
+    ${HDF5_LIBRARIES}
+)
